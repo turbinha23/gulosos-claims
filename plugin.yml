@@ -18,6 +18,10 @@ commands:
     description: Abre o menu de terrenos
     usage: /terrenos
     aliases: [terreno]
+  estilo:
+    description: Escolhe o estilo animado do teu nome (FOUNDER e ADMIN)
+    usage: /estilo [estilo]
+    aliases: [estilos]
 
 permissions:
   gulosos.admin:

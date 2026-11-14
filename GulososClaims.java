@@ -18,6 +18,7 @@ public class GulososClaims extends JavaPlugin {
     private ClaimManager claims;
     private Menus menus;
     private ShovelListener shovel;
+    private StyleManager styles;
     private final Map<UUID, Consumer<String>> prompts = new ConcurrentHashMap<>();
 
     @Override
@@ -26,6 +27,7 @@ public class GulososClaims extends JavaPlugin {
         claims = new ClaimManager(this);
         menus = new Menus(this);
         shovel = new ShovelListener(this);
+        styles = new StyleManager(this);
 
         getServer().getPluginManager().registerEvents(shovel, this);
         getServer().getPluginManager().registerEvents(new ProtectionListener(this), this);
@@ -33,7 +35,7 @@ public class GulososClaims extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
 
         Commands handler = new Commands(this);
-        for (String c : new String[]{"claim", "blocos", "terrenos"}) {
+        for (String c : new String[]{"claim", "blocos", "terrenos", "estilo"}) {
             PluginCommand pc = getCommand(c);
             if (pc != null) {
                 pc.setExecutor(handler);
@@ -48,7 +50,7 @@ public class GulososClaims extends JavaPlugin {
         }, 1200L, 1200L);
 
         if (getConfig().getBoolean("tab.ativo", true)) {
-            new TabTask().runTaskTimer(this, 20L, 3L);
+            new TabTask(this).runTaskTimer(this, 20L, 3L);
         }
 
         getLogger().info("GulososClaims ativo.");
@@ -62,6 +64,7 @@ public class GulososClaims extends JavaPlugin {
     public ClaimManager claims() { return claims; }
     public Menus menus() { return menus; }
     public ShovelListener shovel() { return shovel; }
+    public StyleManager styles() { return styles; }
 
     // ---------- accoes partilhadas ----------
 

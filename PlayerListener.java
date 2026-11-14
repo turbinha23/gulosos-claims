@@ -126,11 +126,9 @@ public class PlayerListener implements Listener {
         e.renderer(ChatRenderer.viewerUnaware((source, name, message) -> {
             int role = roleIndex(source);
             Component shown = name;
-            if (special && role >= 0 && role <= 1) {
+            if (special && (role == 0 || role == 1)) {
                 String plain = PlainTextComponentSerializer.plainText().serialize(name);
-                shown = role == 0
-                        ? NameStyle.founder(plain, ThreadLocalRandom.current().nextDouble(), ThreadLocalRandom.current().nextInt(plain.length() + 4) - 2)
-                        : NameStyle.admin(plain, 0.10, ThreadLocalRandom.current().nextDouble(), true);
+                shown = NameStyle.renderChat(plugin.styles().get(source), plain);
             }
             return tagComponent(role).append(Component.text(" "))
                     .append(shown)

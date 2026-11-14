@@ -9,11 +9,14 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Lista TAB: tag para todos e nome animado para FOUNDER e ADMIN. */
+/** Lista TAB: tag para todos e nome animado (estilo escolhido) para FOUNDER e ADMIN. */
 public class TabTask extends BukkitRunnable {
 
+    private final GulososClaims plugin;
     private final Map<UUID, Component> cache = new HashMap<>();
     private int tick = 0;
+
+    public TabTask(GulososClaims plugin) { this.plugin = plugin; }
 
     @Override
     public void run() {
@@ -21,16 +24,9 @@ public class TabTask extends BukkitRunnable {
         for (Player p : Bukkit.getOnlinePlayers()) {
             int role = PlayerListener.roleIndex(p);
             String name = p.getName();
-            Component styled;
-            if (role == 0) {
-                double shine = (tick * 0.45) % (name.length() + 10) - 3;
-                styled = NameStyle.founder(name, tick * 0.015, shine);
-            } else if (role == 1) {
-                boolean burst = (tick / 5) % 12 == 0; // de vez em quando o nome "falha"
-                styled = NameStyle.admin(name, burst ? 0.28 : 0.0, -tick * 0.02, false);
-            } else {
-                styled = Component.text(name);
-            }
+            Component styled = (role == 0 || role == 1)
+                    ? NameStyle.render(plugin.styles().get(p), name, tick)
+                    : Component.text(name);
             Component full = PlayerListener.tagComponent(role).append(Component.text(" ")).append(styled);
             if (!full.equals(cache.get(p.getUniqueId()))) {
                 p.playerListName(full);

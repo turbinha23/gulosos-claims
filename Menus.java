@@ -10,7 +10,9 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
+import net.kyori.adventure.text.format.TextDecoration;
 
 import java.util.List;
 import java.util.UUID;
@@ -105,6 +107,13 @@ public class Menus {
                 "<white>• <gray>ferir animais e aldeões",
                 "", "<dark_gray>Configura PvP, fogo e explosões",
                 "<dark_gray>nas opções de cada terreno."), null);
+
+        int role = PlayerListener.roleIndex(p);
+        if (role == 0 || role == 1) {
+            m.set(34, Items.of(Material.NAME_TAG, "<gold><bold>Estilo do nome",
+                    "<gray>Escolhe a animação do teu nome", "<gray>na lista TAB e no chat.",
+                    "", "<yellow>Clica para abrir"), e -> styles(p));
+        }
 
         m.set(49, Items.of(Material.BARRIER, "<red>Fechar"), e -> p.closeInventory());
         m.animateBorder(plugin).open(p);
@@ -285,6 +294,54 @@ public class Menus {
             p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_ANVIL_DESTROY, 0.7f, 1f);
         });
         m.set(15, Items.of(Material.RED_CONCRETE, "<red><bold>Não, cancelar"), e -> detail(p, c));
+        m.open(p);
+    }
+
+    // =============== ESTILO DO NOME (FOUNDER / ADMIN) ===============
+
+    private static final int[] STYLE_SLOTS = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21};
+
+    private ItemStack styleItem(NameStyle.Style st, String name, int tick, boolean selected) {
+        ItemStack it = Items.of(st.material(), "<white>x",
+                "<gray>Estilo: <white>" + st.nome(),
+                "<dark_gray>" + st.desc(),
+                "",
+                selected ? "<green>● Selecionado" : "<yellow>Clica para usar");
+        ItemMeta meta = it.getItemMeta();
+        meta.displayName(NameStyle.render(st.id(), name, tick).decoration(TextDecoration.ITALIC, false));
+        if (selected) meta.setEnchantmentGlintOverride(true);
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    public void styles(Player p) {
+        int role = PlayerListener.roleIndex(p);
+        if (role != 0 && role != 1) {
+            Msg.send(p, "<red>Só <gold>FOUNDER</gold> e <red>ADMIN</red> podem usar os estilos de nome.");
+            return;
+        }
+        List<NameStyle.Style> list = NameStyle.STYLES;
+        Menu m = new Menu(title("Estilo do nome"), 4);
+        String current = plugin.styles().get(p);
+        for (int i = 0; i < list.size() && i < STYLE_SLOTS.length; i++) {
+            NameStyle.Style st = list.get(i);
+            m.set(STYLE_SLOTS[i], styleItem(st, p.getName(), 0, st.id().equals(current)), e -> {
+                plugin.styles().set(p, st.id());
+                p.sendMessage(Msg.prefix().append(Msg.mm("<gray>Estilo ativado: "))
+                        .append(NameStyle.renderChat(st.id(), p.getName())));
+                Fx.successSound(p);
+                styles(p);
+            });
+        }
+        m.set(31, Items.of(Material.DARK_OAK_DOOR, "<yellow>Voltar"), e -> main(p));
+        m.animateBorder(plugin);
+        m.addTicker(plugin, 3, t -> {
+            String cur = plugin.styles().get(p);
+            for (int i = 0; i < list.size() && i < STYLE_SLOTS.length; i++) {
+                NameStyle.Style st = list.get(i);
+                m.getInventory().setItem(STYLE_SLOTS[i], styleItem(st, p.getName(), t, st.id().equals(cur)));
+            }
+        });
         m.open(p);
     }
 

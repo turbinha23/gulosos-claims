@@ -26,7 +26,7 @@ public class Menu implements InventoryHolder {
 
     private final Inventory inv;
     private final Map<Integer, Consumer<InventoryClickEvent>> actions = new HashMap<>();
-    private BukkitTask anim;
+    private final List<BukkitTask> tasks = new ArrayList<>();
 
     public Menu(Component title, int rows) {
         this.inv = Bukkit.createInventory(this, rows * 9, title);
@@ -57,16 +57,24 @@ public class Menu implements InventoryHolder {
         for (int r = rows - 2; r >= 1; r--) ring.add(r * 9);
         ring.removeIf(s -> inv.getItem(s) != null);
         int[] phase = {0};
-        anim = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+        tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             phase[0]++;
             for (int i = 0; i < ring.size(); i++) {
                 inv.setItem(ring.get(i), Items.pane(WAVE[(i + phase[0]) % WAVE.length]));
             }
-        }, 0L, 3L);
+        }, 0L, 3L));
+        return this;
+    }
+
+    /** Executa uma accao repetida enquanto o menu esta aberto (para animacoes). */
+    public Menu addTicker(GulososClaims plugin, long period, java.util.function.IntConsumer fn) {
+        int[] n = {0};
+        tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, () -> fn.accept(n[0]++), 0L, period));
         return this;
     }
 
     public void stop() {
-        if (anim != null) { anim.cancel(); anim = null; }
+        for (BukkitTask t : tasks) t.cancel();
+        tasks.clear();
     }
 }

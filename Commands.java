@@ -39,6 +39,26 @@ public class Commands implements CommandExecutor, TabCompleter {
             }
             case "blocos" -> plugin.showBlocks(p);
             case "terrenos" -> plugin.menus().main(p);
+            case "estilo" -> {
+                int role = PlayerListener.roleIndex(p);
+                if (role != 0 && role != 1) {
+                    Msg.send(p, "<red>Só <gold>FOUNDER</gold> e <red>ADMIN</red> podem usar os estilos de nome.");
+                } else if (args.length == 0) {
+                    plugin.menus().styles(p);
+                } else {
+                    NameStyle.Style st = NameStyle.find(args[0].toLowerCase());
+                    if (st == null) {
+                        StringBuilder ids = new StringBuilder();
+                        for (NameStyle.Style s : NameStyle.STYLES) ids.append(ids.length() == 0 ? "" : ", ").append(s.id());
+                        Msg.send(p, "<red>Estilo desconhecido. <gray>Estilos: <white><l>", Msg.p("l", ids.toString()));
+                    } else {
+                        plugin.styles().set(p, st.id());
+                        p.sendMessage(Msg.prefix().append(Msg.mm("<gray>Estilo ativado: "))
+                                .append(NameStyle.renderChat(st.id(), p.getName())));
+                        Fx.successSound(p);
+                    }
+                }
+            }
         }
         return true;
     }
@@ -79,7 +99,9 @@ public class Commands implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
         List<String> out = new ArrayList<>();
         String n = cmd.getName().toLowerCase();
-        if (n.equals("claim") && args.length == 1) {
+        if (n.equals("estilo") && args.length == 1) {
+            for (NameStyle.Style s : NameStyle.STYLES) if (s.id().startsWith(args[0].toLowerCase())) out.add(s.id());
+        } else if (n.equals("claim") && args.length == 1) {
             for (String s : List.of("confirmar", "cancelar")) if (s.startsWith(args[0].toLowerCase())) out.add(s);
         } else if (n.equals("blocos") && sender.hasPermission("gulosos.admin")) {
             if (args.length == 1 && "dar".startsWith(args[0].toLowerCase())) out.add("dar");
