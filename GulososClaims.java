@@ -19,6 +19,7 @@ public class GulososClaims extends JavaPlugin {
     private Menus menus;
     private ShovelListener shovel;
     private StyleManager styles;
+    private ChatGuard chatGuard;
     private ClanManager clans2;
     private ClanMenus clanMenus;
     private final Map<UUID, Consumer<String>> prompts = new ConcurrentHashMap<>();
@@ -26,10 +27,13 @@ public class GulososClaims extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        getConfig().options().copyDefaults(true); // acrescenta opcoes novas ao config.yml existente
+        saveConfig();
         claims = new ClaimManager(this);
         menus = new Menus(this);
         shovel = new ShovelListener(this);
         styles = new StyleManager(this);
+        chatGuard = new ChatGuard(this);
         clans2 = new ClanManager(this);
         clanMenus = new ClanMenus(this);
 
@@ -39,7 +43,7 @@ public class GulososClaims extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
 
         Commands handler = new Commands(this);
-        for (String c : new String[]{"claim", "blocos", "terrenos", "estilo", "g"}) {
+        for (String c : new String[]{"claim", "blocos", "terrenos", "estilo", "estilotag", "g"}) {
             PluginCommand pc = getCommand(c);
             if (pc != null) {
                 pc.setExecutor(handler);
@@ -80,6 +84,7 @@ public class GulososClaims extends JavaPlugin {
     public Menus menus() { return menus; }
     public ShovelListener shovel() { return shovel; }
     public StyleManager styles() { return styles; }
+    public ChatGuard chatGuard() { return chatGuard; }
     public ClanManager clans() { return clans2; }
     public ClanMenus clanMenus() { return clanMenus; }
 

@@ -22,6 +22,15 @@ chat:
     raio: 100                  # distancia em blocos
     admin-ve-tudo: true        # quem tem gulosos.admin ouve todo o chat local
   global-cooldown: 3           # segundos entre mensagens /g (admins ignoram)
+  antispam:
+    ativo: true
+    intervalo-ms: 1500         # tempo minimo entre mensagens
+    repetida-ms: 15000         # bloqueia a mesma mensagem repetida dentro deste tempo
+    bloquear-links: true       # bloqueia links e IPs
+    caps-minimo: 8             # mensagens so em MAIUSCULAS passam a minusculas
+  filtro:
+    ativo: true
+    palavras: [exemplo1, exemplo2]   # troca por as palavras que queres censurar (viram ***)
 
 tab:
   ativo: true                  # tag para todos e nomes animados de FOUNDER/ADMIN na lista TAB

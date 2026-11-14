@@ -5,6 +5,7 @@ import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
@@ -126,6 +127,17 @@ public class PlayerListener implements Listener {
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onChat(AsyncChatEvent e) {
         Player src = e.getPlayer();
+
+        // anti-spam e filtro de palavras
+        String plain = PlainTextComponentSerializer.plainText().serialize(e.message());
+        ChatGuard.Result guard = plugin.chatGuard().process(src, plain);
+        if (!guard.allowed()) {
+            e.setCancelled(true);
+            Bukkit.getScheduler().runTask(plugin, () -> Msg.send(src, "<red><m>", Msg.p("m", guard.reason())));
+            return;
+        }
+        if (!guard.text().equals(plain)) e.message(Component.text(guard.text()));
+
         Clan clan = plugin.clans().of(src.getUniqueId());
 
         // chat privado do cla
@@ -175,7 +187,7 @@ public class PlayerListener implements Listener {
             String plain = PlainTextComponentSerializer.plainText().serialize(displayName);
             shown = NameStyle.renderChat(plugin.styles().get(p), plain);
         }
-        Component out = tagComponent(role).append(Component.text(" "));
+        Component out = rankTag(plugin, p, role, 0, true).append(Component.text(" "));
         Component clanTag = plugin.clans().tagComponent(p.getUniqueId(), 0, true);
         if (clanTag != null) out = out.append(clanTag).append(Component.text(" "));
         return out.append(shown);
@@ -187,6 +199,19 @@ public class PlayerListener implements Listener {
             if (p.hasPermission("gulosos.tag." + TAG_ORDER[i])) return i;
         }
         return -1;
+    }
+
+    /** Tag do cargo: a placa da textura, ou (FOUNDER/ADMIN com estilo escolhido) texto com cor/animacao. */
+    public static Component rankTag(GulososClaims plugin, Player p, int role, int t, boolean chat) {
+        if (role == 0 || role == 1) {
+            String st = plugin.styles().getTag(p);
+            if (!st.equals("padrao")) {
+                String label = role == 0 ? "FOUNDER" : "ADMIN";
+                Component styled = chat ? ClanStyle.renderChat(st, label) : ClanStyle.render(st, label, t);
+                return styled.decoration(TextDecoration.BOLD, true);
+            }
+        }
+        return tagComponent(role);
     }
 
     public static Component tagComponent(int role) {

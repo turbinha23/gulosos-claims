@@ -58,11 +58,37 @@ public class Commands implements CommandExecutor, TabCompleter {
                     Msg.send(p, "<red>Espera <white><seg></white> s para usares o /g outra vez.", Msg.p("seg", left));
                     return true;
                 }
+                ChatGuard.Result guard = plugin.chatGuard().process(p, String.join(" ", args));
+                if (!guard.allowed()) {
+                    Msg.send(p, "<red><m>", Msg.p("m", guard.reason()));
+                    return true;
+                }
                 globalCooldown.put(p.getUniqueId(), now);
                 Bukkit.getServer().sendMessage(Component.text("[G] ", NamedTextColor.GOLD)
                         .append(PlayerListener.head(plugin, p, p.displayName()))
                         .append(Component.text(": ", NamedTextColor.GRAY))
-                        .append(Component.text(String.join(" ", args), NamedTextColor.WHITE)));
+                        .append(Component.text(guard.text(), NamedTextColor.WHITE)));
+            }
+            case "estilotag" -> {
+                int role = PlayerListener.roleIndex(p);
+                if (role != 0 && role != 1) {
+                    Msg.send(p, "<red>Só <gold>FOUNDER</gold> e <red>ADMIN</red> podem mudar o estilo da tag.");
+                } else if (args.length == 0) {
+                    plugin.menus().tagStyles(p);
+                } else {
+                    String a = args[0].toLowerCase();
+                    String st = (a.equals("padrao") || a.equals("padrão") || a.equals("default")) ? "padrao" : ClanStyle.parse(args);
+                    if (st == null) {
+                        Msg.send(p, "<gray>Uso: <white>/estilotag [padrao | cor | #hex | #hex #hex | animado]");
+                        Msg.send(p, "<gray>Cores: <white><l>", Msg.p("l", String.join(", ", ClanStyle.COLORS.keySet())));
+                        Msg.send(p, "<gray>Animados: <white><l>", Msg.p("l", String.join(", ", ClanStyle.ANIMATED)));
+                    } else {
+                        plugin.styles().setTag(p, st);
+                        p.sendMessage(Msg.prefix().append(Msg.mm("<green>A tua tag: "))
+                                .append(PlayerListener.rankTag(plugin, p, role, 0, true)));
+                        Fx.successSound(p);
+                    }
+                }
             }
             case "estilo" -> {
                 int role = PlayerListener.roleIndex(p);
@@ -126,6 +152,11 @@ public class Commands implements CommandExecutor, TabCompleter {
         String n = cmd.getName().toLowerCase();
         if (n.equals("estilo") && args.length == 1) {
             for (NameStyle.Style s : NameStyle.STYLES) if (s.id().startsWith(args[0].toLowerCase())) out.add(s.id());
+        } else if (n.equals("estilotag") && args.length == 1) {
+            List<String> all = new ArrayList<>(List.of("padrao"));
+            all.addAll(ClanStyle.COLORS.keySet());
+            all.addAll(ClanStyle.ANIMATED);
+            for (String s : all) if (s.startsWith(args[0].toLowerCase())) out.add(s);
         } else if (n.equals("claim") && args.length == 1) {
             for (String s : List.of("confirmar", "cancelar")) if (s.startsWith(args[0].toLowerCase())) out.add(s);
         } else if (n.equals("blocos") && sender.hasPermission("gulosos.admin")) {

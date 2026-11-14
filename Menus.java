@@ -15,6 +15,7 @@ import org.bukkit.inventory.meta.SkullMeta;
 import net.kyori.adventure.text.format.TextDecoration;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public class Menus {
@@ -333,6 +334,8 @@ public class Menus {
                 styles(p);
             });
         }
+        m.set(23, Items.of(Material.NAME_TAG, "<gold><bold>Estilo da tag",
+                "<gray>Muda a cor ou animação da", "<gray>tua tag FOUNDER/ADMIN.", "", "<yellow>Clica para abrir"), e -> tagStyles(p));
         m.set(31, Items.of(Material.DARK_OAK_DOOR, "<yellow>Voltar"), e -> main(p));
         m.animateBorder(plugin);
         m.addTicker(plugin, 3, t -> {
@@ -340,6 +343,79 @@ public class Menus {
             for (int i = 0; i < list.size() && i < STYLE_SLOTS.length; i++) {
                 NameStyle.Style st = list.get(i);
                 m.getInventory().setItem(STYLE_SLOTS[i], styleItem(st, p.getName(), t, st.id().equals(cur)));
+            }
+        });
+        m.open(p);
+    }
+
+    // =============== ESTILO DA TAG (FOUNDER / ADMIN) ===============
+
+    private static final Material[] TAG_DYES = {
+            Material.RED_DYE, Material.ORANGE_DYE, Material.YELLOW_DYE, Material.LIME_DYE, Material.GREEN_DYE,
+            Material.LIGHT_BLUE_DYE, Material.BLUE_DYE, Material.PURPLE_DYE, Material.MAGENTA_DYE,
+            Material.WHITE_DYE, Material.LIGHT_GRAY_DYE
+    };
+    private static final int[] TAG_COLOR_SLOTS = {10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22};
+    private static final int[] TAG_ANIM_SLOTS = {28, 29, 30, 31, 32, 33, 34};
+
+    private ItemStack tagItem(Material mat, String style, int role, int tick, boolean selected) {
+        boolean def = style.equals("padrao");
+        Component name = def ? Msg.glyph(role == 0 ? Msg.TAG_FOUNDER : Msg.TAG_ADMIN)
+                : ClanStyle.render(style, role == 0 ? "FOUNDER" : "ADMIN", tick).decoration(TextDecoration.BOLD, true);
+        ItemStack it = Items.of(mat, "<white>x",
+                "<gray>Estilo: <white>" + (def ? "Padrão (placa)" : Items.esc(ClanStyle.describe(style))), "",
+                selected ? "<green>● Selecionado" : "<yellow>Clica para usar");
+        ItemMeta meta = it.getItemMeta();
+        meta.displayName(name.decoration(TextDecoration.ITALIC, false));
+        if (selected) meta.setEnchantmentGlintOverride(true);
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    private void applyTag(Player p, String style) {
+        plugin.styles().setTag(p, style);
+        p.sendMessage(Msg.prefix().append(Msg.mm("<green>A tua tag: "))
+                .append(PlayerListener.rankTag(plugin, p, PlayerListener.roleIndex(p), 0, true)));
+        Fx.successSound(p);
+        tagStyles(p);
+    }
+
+    public void tagStyles(Player p) {
+        int role = PlayerListener.roleIndex(p);
+        if (role != 0 && role != 1) {
+            Msg.send(p, "<red>Só <gold>FOUNDER</gold> e <red>ADMIN</red> podem mudar o estilo da tag.");
+            return;
+        }
+        String current = plugin.styles().getTag(p);
+        Menu m = new Menu(title("Estilo da tag"), 5);
+        m.set(4, tagItem(Material.NAME_TAG, current, role, 0, false), null);
+
+        int idx = 0;
+        for (Map.Entry<String, Integer> en : ClanStyle.COLORS.entrySet()) {
+            final String st = "solid:" + ClanStyle.hex(en.getValue());
+            m.set(TAG_COLOR_SLOTS[idx], tagItem(TAG_DYES[idx], st, role, 0, st.equals(current)), e -> applyTag(p, st));
+            idx++;
+        }
+        for (int i = 0; i < ClanStyle.ANIMATED.size() && i < TAG_ANIM_SLOTS.length; i++) {
+            final String st = ClanStyle.ANIMATED.get(i);
+            NameStyle.Style ns = NameStyle.find(st);
+            Material mat = ns == null ? Material.NAME_TAG : ns.material();
+            m.set(TAG_ANIM_SLOTS[i], tagItem(mat, st, role, 0, st.equals(current)), e -> applyTag(p, st));
+        }
+        m.set(23, tagItem(Material.GOLD_BLOCK, "padrao", role, 0, current.equals("padrao")), e -> applyTag(p, "padrao"));
+        m.set(24, Items.of(Material.PAPER, "<yellow><bold>Cor personalizada",
+                "<gray>Usa no chat:", "<white>/estilotag #FF8800",
+                "<gray>ou um gradiente com 2 cores:", "<white>/estilotag #FF0000 #0000FF"), null);
+        m.set(40, Items.of(Material.DARK_OAK_DOOR, "<yellow>Voltar"), e -> styles(p));
+        m.animateBorder(plugin);
+        m.addTicker(plugin, 3, t -> {
+            String cur = plugin.styles().getTag(p);
+            m.getInventory().setItem(4, tagItem(Material.NAME_TAG, cur, role, t, false));
+            for (int i = 0; i < ClanStyle.ANIMATED.size() && i < TAG_ANIM_SLOTS.length; i++) {
+                String st = ClanStyle.ANIMATED.get(i);
+                NameStyle.Style ns = NameStyle.find(st);
+                Material mat = ns == null ? Material.NAME_TAG : ns.material();
+                m.getInventory().setItem(TAG_ANIM_SLOTS[i], tagItem(mat, st, role, t, st.equals(cur)));
             }
         });
         m.open(p);

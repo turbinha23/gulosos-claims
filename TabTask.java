@@ -27,7 +27,7 @@ public class TabTask extends BukkitRunnable {
             Component styled = (role == 0 || role == 1)
                     ? NameStyle.render(plugin.styles().get(p), name, tick)
                     : Component.text(name);
-            Component full = PlayerListener.tagComponent(role).append(Component.text(" "));
+            Component full = PlayerListener.rankTag(plugin, p, role, tick, false).append(Component.text(" "));
             Component clanTag = plugin.clans().tagComponent(p.getUniqueId(), tick, false);
             if (clanTag != null) full = full.append(clanTag).append(Component.text(" "));
             full = full.append(styled);

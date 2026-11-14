@@ -32,6 +32,9 @@ commands:
   cc:
     description: Chat privado do cla
     usage: /cc [mensagem]
+  estilotag:
+    description: Muda a cor ou animacao da tua tag (FOUNDER e ADMIN)
+    usage: /estilotag [padrao|cor|#hex|animado]
   estilo:
     description: Escolhe o estilo animado do teu nome (FOUNDER e ADMIN)
     usage: /estilo [estilo]
@@ -41,6 +44,9 @@ permissions:
   gulosos.admin:
     description: Ignora proteccoes e gere blocos de outros jogadores
     default: op
+  gulosos.chat.bypass:
+    description: Ignora o anti-spam e o filtro de palavras
+    default: false
   gulosos.tag.founder:
     default: false
   gulosos.tag.admin:
