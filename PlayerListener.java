@@ -2,6 +2,7 @@ package pt.gulosos.claims;
 
 import io.papermc.paper.chat.ChatRenderer;
 import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -20,6 +21,7 @@ import org.bukkit.Location;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 
@@ -32,6 +34,7 @@ public class PlayerListener implements Listener {
 
     private final GulososClaims plugin;
     private final Map<UUID, Integer> lastClaim = new HashMap<>();
+    private final Map<UUID, Long> lastHint = new ConcurrentHashMap<>();
 
     public PlayerListener(GulososClaims plugin) { this.plugin = plugin; }
 
@@ -40,6 +43,7 @@ public class PlayerListener implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
+        plugin.clans().touch(p);
         Claim c = plugin.claims().getAt(p.getLocation());
         lastClaim.put(p.getUniqueId(), c == null ? -1 : c.id);
         if (plugin.getConfig().getBoolean("titulos.boas-vindas", true)) {
@@ -118,23 +122,63 @@ public class PlayerListener implements Listener {
         });
     }
 
-    /** Formato do chat: tag + nome (com estilo para FOUNDER/ADMIN) + mensagem. */
+    /** Chat: privado do cla, local (so quem esta perto) e formato com tags. */
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onChat(AsyncChatEvent e) {
-        if (!plugin.getConfig().getBoolean("chat.tags", true)) return;
-        boolean special = plugin.getConfig().getBoolean("chat.nomes-especiais", true);
-        e.renderer(ChatRenderer.viewerUnaware((source, name, message) -> {
-            int role = roleIndex(source);
-            Component shown = name;
-            if (special && (role == 0 || role == 1)) {
-                String plain = PlainTextComponentSerializer.plainText().serialize(name);
-                shown = NameStyle.renderChat(plugin.styles().get(source), plain);
+        Player src = e.getPlayer();
+        Clan clan = plugin.clans().of(src.getUniqueId());
+
+        // chat privado do cla
+        if (clan != null && plugin.clans().inChatMode(src.getUniqueId())) {
+            e.viewers().removeIf(a -> !(a instanceof Player v) || plugin.clans().of(v.getUniqueId()) != clan);
+            e.renderer(ChatRenderer.viewerUnaware((source, name, message) ->
+                    ClanCommand.clanLine(plugin.clans(), source, clan, message)));
+            return;
+        }
+
+        // chat local: so ouve quem estiver perto (usa /g para todos)
+        if (plugin.getConfig().getBoolean("chat.local.ativo", true)) {
+            double r = plugin.getConfig().getDouble("chat.local.raio", 100);
+            boolean adminSee = plugin.getConfig().getBoolean("chat.local.admin-ve-tudo", true);
+            e.viewers().removeIf(a -> a instanceof Player v && !v.equals(src) && !canHear(src, v, r, adminSee));
+            boolean heard = false;
+            for (Audience a : e.viewers()) {
+                if (a instanceof Player v && !v.equals(src)) { heard = true; break; }
             }
-            return tagComponent(role).append(Component.text(" "))
-                    .append(shown)
-                    .append(Component.text(": ", NamedTextColor.GRAY))
-                    .append(message);
-        }));
+            if (!heard && Bukkit.getOnlinePlayers().size() > 1) hint(src);
+        }
+
+        if (!plugin.getConfig().getBoolean("chat.tags", true)) return;
+        e.renderer(ChatRenderer.viewerUnaware((source, name, message) ->
+                head(plugin, source, name).append(Component.text(": ", NamedTextColor.GRAY)).append(message)));
+    }
+
+    private boolean canHear(Player src, Player v, double r, boolean adminSee) {
+        if (adminSee && v.hasPermission("gulosos.admin")) return true;
+        return v.getWorld().equals(src.getWorld()) && v.getLocation().distanceSquared(src.getLocation()) <= r * r;
+    }
+
+    private void hint(Player src) {
+        long now = System.currentTimeMillis();
+        Long last = lastHint.get(src.getUniqueId());
+        if (last != null && now - last < 15000) return;
+        lastHint.put(src.getUniqueId(), now);
+        Bukkit.getScheduler().runTask(plugin, () -> Msg.actionBar(src,
+                "<gray>Ninguém por perto te ouviu. Usa <white>/g [mensagem]<gray> para falar com todos."));
+    }
+
+    /** Cabecalho de uma mensagem: tag do cargo + [CLA] + nome (com estilo para FOUNDER/ADMIN). */
+    public static Component head(GulososClaims plugin, Player p, Component displayName) {
+        int role = roleIndex(p);
+        Component shown = displayName;
+        if (plugin.getConfig().getBoolean("chat.nomes-especiais", true) && (role == 0 || role == 1)) {
+            String plain = PlainTextComponentSerializer.plainText().serialize(displayName);
+            shown = NameStyle.renderChat(plugin.styles().get(p), plain);
+        }
+        Component out = tagComponent(role).append(Component.text(" "));
+        Component clanTag = plugin.clans().tagComponent(p.getUniqueId(), 0, true);
+        if (clanTag != null) out = out.append(clanTag).append(Component.text(" "));
+        return out.append(shown);
     }
 
     /** 0=founder 1=admin 2=mod 3=helper 4=builder 5=vip, -1=membro */

@@ -1,5 +1,7 @@
 package pt.gulosos.claims;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
@@ -9,11 +11,15 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 public class Commands implements CommandExecutor, TabCompleter {
 
     private final GulososClaims plugin;
+    private final Map<UUID, Long> globalCooldown = new HashMap<>();
 
     public Commands(GulososClaims plugin) { this.plugin = plugin; }
 
@@ -39,6 +45,25 @@ public class Commands implements CommandExecutor, TabCompleter {
             }
             case "blocos" -> plugin.showBlocks(p);
             case "terrenos" -> plugin.menus().main(p);
+            case "g" -> {
+                if (args.length == 0) {
+                    Msg.send(p, "<gray>Uso: <white>/g [mensagem] <gray>- fala com todo o servidor.");
+                    return true;
+                }
+                int cd = plugin.getConfig().getInt("chat.global-cooldown", 3);
+                long now = System.currentTimeMillis();
+                Long last = globalCooldown.get(p.getUniqueId());
+                if (!p.hasPermission("gulosos.admin") && last != null && now - last < cd * 1000L) {
+                    long left = (cd * 1000L - (now - last) + 999) / 1000;
+                    Msg.send(p, "<red>Espera <white><seg></white> s para usares o /g outra vez.", Msg.p("seg", left));
+                    return true;
+                }
+                globalCooldown.put(p.getUniqueId(), now);
+                Bukkit.getServer().sendMessage(Component.text("[G] ", NamedTextColor.GOLD)
+                        .append(PlayerListener.head(plugin, p, p.displayName()))
+                        .append(Component.text(": ", NamedTextColor.GRAY))
+                        .append(Component.text(String.join(" ", args), NamedTextColor.WHITE)));
+            }
             case "estilo" -> {
                 int role = PlayerListener.roleIndex(p);
                 if (role != 0 && role != 1) {

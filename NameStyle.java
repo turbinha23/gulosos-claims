@@ -164,6 +164,15 @@ public final class NameStyle {
         }
     }
 
+    /** Para tags curtas (cla): como render, mas o glitch nao poe caracteres nos lados. */
+    public static Component renderTag(String id, String tag, int t) {
+        if (id.equals("glitch")) {
+            boolean burst = (t / 5) % 6 == 0;
+            return matrix(tag, burst ? 0.35 : 0.04, -t * 0.02, false);
+        }
+        return render(id, tag, t);
+    }
+
     /** Versao para o chat: escolhe um instante em que o nome esta completo e legivel. */
     public static Component renderChat(String id, String name) {
         int n = name.length();

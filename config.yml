@@ -17,9 +17,23 @@ titulos:
 chat:
   tags: true                   # mostra a tag (FOUNDER, VIP...) antes do nome no chat
   nomes-especiais: true        # nome dourado (FOUNDER) e estilo hacker (ADMIN) no chat
+  local:
+    ativo: true                # sem /g so ouve quem esta perto
+    raio: 100                  # distancia em blocos
+    admin-ve-tudo: true        # quem tem gulosos.admin ouve todo o chat local
+  global-cooldown: 3           # segundos entre mensagens /g (admins ignoram)
 
 tab:
   ativo: true                  # tag para todos e nomes animados de FOUNDER/ADMIN na lista TAB
 
 efeitos:
   selo-3d: true               # logo 3D flutuante + pa a rodar quando crias um terreno
+
+clas:
+  maximo-membros: 20
+  nome-min: 3
+  nome-max: 16
+  tag-min: 2
+  tag-max: 5
+  convite-expira-segundos: 60
+  tags-proibidas: [admin, mod, staff, owner, founder, helper, vip, gm]

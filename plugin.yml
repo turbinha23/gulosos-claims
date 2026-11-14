@@ -18,6 +18,20 @@ commands:
     description: Abre o menu de terrenos
     usage: /terrenos
     aliases: [terreno]
+  g:
+    description: Mensagem global (todo o servidor ve)
+    usage: /g [mensagem]
+    aliases: [global]
+  clan:
+    description: Sistema de clas
+    usage: /clan [ajuda]
+    aliases: [clans, cla]
+  clanestilo:
+    description: Muda a cor ou animacao da tag do cla
+    usage: /clanestilo [cor|#hex|animado]
+  cc:
+    description: Chat privado do cla
+    usage: /cc [mensagem]
   estilo:
     description: Escolhe o estilo animado do teu nome (FOUNDER e ADMIN)
     usage: /estilo [estilo]

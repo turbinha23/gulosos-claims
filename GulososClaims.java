@@ -19,6 +19,8 @@ public class GulososClaims extends JavaPlugin {
     private Menus menus;
     private ShovelListener shovel;
     private StyleManager styles;
+    private ClanManager clans2;
+    private ClanMenus clanMenus;
     private final Map<UUID, Consumer<String>> prompts = new ConcurrentHashMap<>();
 
     @Override
@@ -28,6 +30,8 @@ public class GulososClaims extends JavaPlugin {
         menus = new Menus(this);
         shovel = new ShovelListener(this);
         styles = new StyleManager(this);
+        clans2 = new ClanManager(this);
+        clanMenus = new ClanMenus(this);
 
         getServer().getPluginManager().registerEvents(shovel, this);
         getServer().getPluginManager().registerEvents(new ProtectionListener(this), this);
@@ -35,7 +39,7 @@ public class GulososClaims extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
 
         Commands handler = new Commands(this);
-        for (String c : new String[]{"claim", "blocos", "terrenos", "estilo"}) {
+        for (String c : new String[]{"claim", "blocos", "terrenos", "estilo", "g"}) {
             PluginCommand pc = getCommand(c);
             if (pc != null) {
                 pc.setExecutor(handler);
@@ -43,10 +47,20 @@ public class GulososClaims extends JavaPlugin {
             }
         }
 
+        ClanCommand clanHandler = new ClanCommand(this);
+        for (String c : new String[]{"clan", "clanestilo", "cc"}) {
+            PluginCommand pc = getCommand(c);
+            if (pc != null) {
+                pc.setExecutor(clanHandler);
+                pc.setTabCompleter(clanHandler);
+            }
+        }
+
         // +blocos por tempo jogado e gravacao automatica, de minuto a minuto
         getServer().getScheduler().runTaskTimer(this, () -> {
             claims.accrueOnline();
             claims.saveIfDirty();
+            clans2.saveIfDirty();
         }, 1200L, 1200L);
 
         if (getConfig().getBoolean("tab.ativo", true)) {
@@ -59,12 +73,15 @@ public class GulososClaims extends JavaPlugin {
     @Override
     public void onDisable() {
         if (claims != null) claims.save();
+        if (clans2 != null) clans2.save();
     }
 
     public ClaimManager claims() { return claims; }
     public Menus menus() { return menus; }
     public ShovelListener shovel() { return shovel; }
     public StyleManager styles() { return styles; }
+    public ClanManager clans() { return clans2; }
+    public ClanMenus clanMenus() { return clanMenus; }
 
     // ---------- accoes partilhadas ----------
 

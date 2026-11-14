@@ -148,6 +148,18 @@ public class ProtectionListener implements Listener {
         if (deny(attacker, victim.getLocation())) e.setCancelled(true);
     }
 
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onClanFriendlyFire(EntityDamageByEntityEvent e) {
+        if (!(e.getEntity() instanceof Player victim)) return;
+        Player attacker = source(e.getDamager());
+        if (attacker == null || attacker.equals(victim)) return;
+        Clan a = plugin.clans().of(attacker.getUniqueId());
+        if (a != null && a == plugin.clans().of(victim.getUniqueId()) && !a.friendlyFire) {
+            e.setCancelled(true);
+            Msg.actionBar(attacker, "<red>Não podes atacar membros do teu clã <dark_gray>(fogo amigo desligado)");
+        }
+    }
+
     // ---------- explosoes, fogo, mobs, liquidos, pistoes ----------
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
