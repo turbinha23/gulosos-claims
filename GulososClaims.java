@@ -20,6 +20,8 @@ public class GulososClaims extends JavaPlugin {
     private ShovelListener shovel;
     private StyleManager styles;
     private ChatGuard chatGuard;
+    private DuelManager duels;
+    private DuelMenus duelMenus;
     private ClanManager clans2;
     private ClanMenus clanMenus;
     private final Map<UUID, Consumer<String>> prompts = new ConcurrentHashMap<>();
@@ -34,6 +36,8 @@ public class GulososClaims extends JavaPlugin {
         shovel = new ShovelListener(this);
         styles = new StyleManager(this);
         chatGuard = new ChatGuard(this);
+        duels = new DuelManager(this);
+        duelMenus = new DuelMenus(this);
         clans2 = new ClanManager(this);
         clanMenus = new ClanMenus(this);
 
@@ -41,6 +45,7 @@ public class GulososClaims extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ProtectionListener(this), this);
         getServer().getPluginManager().registerEvents(new PlayerListener(this), this);
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
+        getServer().getPluginManager().registerEvents(new DuelListener(this), this);
 
         Commands handler = new Commands(this);
         for (String c : new String[]{"claim", "blocos", "terrenos", "estilo", "estilotag", "g"}) {
@@ -49,6 +54,13 @@ public class GulososClaims extends JavaPlugin {
                 pc.setExecutor(handler);
                 pc.setTabCompleter(handler);
             }
+        }
+
+        DuelCommand duelHandler = new DuelCommand(this);
+        PluginCommand duelCmd = getCommand("duels");
+        if (duelCmd != null) {
+            duelCmd.setExecutor(duelHandler);
+            duelCmd.setTabCompleter(duelHandler);
         }
 
         ClanCommand clanHandler = new ClanCommand(this);
@@ -76,6 +88,7 @@ public class GulososClaims extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (duels != null) duels.shutdown();
         if (claims != null) claims.save();
         if (clans2 != null) clans2.save();
     }
@@ -85,6 +98,8 @@ public class GulososClaims extends JavaPlugin {
     public ShovelListener shovel() { return shovel; }
     public StyleManager styles() { return styles; }
     public ChatGuard chatGuard() { return chatGuard; }
+    public DuelManager duels() { return duels; }
+    public DuelMenus duelMenus() { return duelMenus; }
     public ClanManager clans() { return clans2; }
     public ClanMenus clanMenus() { return clanMenus; }
 
@@ -123,5 +138,13 @@ public class GulososClaims extends JavaPlugin {
     }
 
     public Consumer<String> takePrompt(UUID id) { return prompts.remove(id); }
+
+    /** Responde a uma pergunta pendente (usado pelos botoes clicaveis do chat). */
+    public boolean answerPrompt(Player p, String text) {
+        Consumer<String> cb = prompts.remove(p.getUniqueId());
+        if (cb == null) return false;
+        cb.accept(text);
+        return true;
+    }
     public void cancelPrompt(UUID id) { prompts.remove(id); }
 }

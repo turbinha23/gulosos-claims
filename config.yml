@@ -46,3 +46,12 @@ clas:
   tag-max: 5
   convite-expira-segundos: 60
   tags-proibidas: [admin, mod, staff, owner, founder, helper, vip, gm]
+
+duelos:
+  ativo: true
+  desafio-expira-segundos: 30
+  contagem-segundos: 5
+  duracao-max-segundos: 300      # se acabar o tempo, empate (sem aposta)
+  raio-arena: 60                 # limpeza de cristais/itens e explosoes sem dano a blocos
+  aposta-max-blocos: 5000        # a aposta e em blocos de terreno (/blocos)
+  comandos-permitidos: [duels, duelos, duel]

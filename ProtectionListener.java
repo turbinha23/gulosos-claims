@@ -133,6 +133,7 @@ public class ProtectionListener implements Listener {
     public void onDamage(EntityDamageByEntityEvent e) {
         Player attacker = source(e.getDamager());
         if (attacker == null) return;
+        if (plugin.duels().inDuel(attacker.getUniqueId())) return;
         Entity victim = e.getEntity();
         Claim c = cm.getAt(victim.getLocation());
         if (c == null) return;
@@ -153,6 +154,7 @@ public class ProtectionListener implements Listener {
         if (!(e.getEntity() instanceof Player victim)) return;
         Player attacker = source(e.getDamager());
         if (attacker == null || attacker.equals(victim)) return;
+        if (plugin.duels().inDuel(attacker.getUniqueId())) return;
         Clan a = plugin.clans().of(attacker.getUniqueId());
         if (a != null && a == plugin.clans().of(victim.getUniqueId()) && !a.friendlyFire) {
             e.setCancelled(true);

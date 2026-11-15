@@ -32,6 +32,10 @@ commands:
   cc:
     description: Chat privado do cla
     usage: /cc [mensagem]
+  duels:
+    description: Duelos 1v1 com presets e apostas
+    usage: /duels [jogador]
+    aliases: [duelos, duel]
   estilotag:
     description: Muda a cor ou animacao da tua tag (FOUNDER e ADMIN)
     usage: /estilotag [padrao|cor|#hex|animado]
