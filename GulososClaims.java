@@ -1,12 +1,14 @@
 package pt.gulosos.claims;
 
 import org.bukkit.Material;
+import org.bukkit.ServerLinks;
 import org.bukkit.Sound;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -83,6 +85,8 @@ public class GulososClaims extends JavaPlugin {
             new TabTask(this).runTaskTimer(this, 20L, 3L);
         }
 
+        registerServerLinks();
+
         getLogger().info("GulososClaims ativo.");
     }
 
@@ -91,6 +95,21 @@ public class GulososClaims extends JavaPlugin {
         if (duels != null) duels.shutdown();
         if (claims != null) claims.save();
         if (clans2 != null) clans2.save();
+    }
+
+    /** Botoes do menu de pausa (ESC > "Server Links"), definidos em config.yml > links. */
+    private void registerServerLinks() {
+        try {
+            ServerLinks links = getServer().getServerLinks();
+            for (Map<?, ?> m : getConfig().getMapList("links")) {
+                Object nome = m.get("nome");
+                Object url = m.get("url");
+                if (nome == null || url == null || url.toString().isBlank()) continue;
+                links.addLink(nome.toString(), URI.create(url.toString().trim()));
+            }
+        } catch (Exception e) {
+            getLogger().warning("Nao consegui registar os links do menu: " + e.getMessage());
+        }
     }
 
     public ClaimManager claims() { return claims; }

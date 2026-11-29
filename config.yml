@@ -55,3 +55,14 @@ duelos:
   raio-arena: 60                 # limpeza de cristais/itens e explosoes sem dano a blocos
   aposta-max-blocos: 5000        # a aposta e em blocos de terreno (/blocos)
   comandos-permitidos: [duels, duelos, duel]
+
+# Botoes do menu de pausa (ESC > "Server Links"). Links com url vazia nao aparecem.
+links:
+  - nome: Discord
+    url: ""
+  - nome: Loja
+    url: ""
+  - nome: Regras
+    url: ""
+  - nome: Website
+    url: ""
